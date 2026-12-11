@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TECH ROULETTE | Viernes de Tecnología</title>
+<style>
+:root{color-scheme:dark;--bg:#061f2c;--panel:#0d3342;--cyan:#39d5e6;--gold:#f4c45c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#12495b,#061722 65%);color:#f4fbff;font-family:Arial,sans-serif;display:flex;justify-content:center;padding:24px 14px}
+main{width:min(100%,680px);text-align:center}.eyebrow{letter-spacing:3px;color:var(--cyan);font-size:12px;font-weight:bold}.title{font-size:clamp(30px,7vw,48px);font-weight:900;margin:8px 0 4px}.subtitle{color:#c5dce5;margin:0 0 22px}
+.panel{background:#0b2b39d9;border:1px solid #276071;border-radius:22px;padding:20px;box-shadow:0 18px 50px #0005}
+.wheel-wrap{width:min(82vw,390px);aspect-ratio:1;margin:8px auto 18px;position:relative}
+canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 15px #0008)}
+.pointer{position:absolute;z-index:2;top:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:35px solid var(--gold)}
+button{border:0;border-radius:12px;padding:15px 20px;font-size:16px;font-weight:800;cursor:pointer}
+#spin{background:linear-gradient(90deg,#087f91,#13a9b4);color:white;width:100%}button:disabled{opacity:.5;cursor:not-allowed}
+#winner{display:none;background:#123e4c;border:1px solid var(--gold);border-radius:16px;padding:17px;margin:16px 0}
+#winner .name{font-size:clamp(27px,7vw,38px);font-weight:900;color:var(--gold);margin:8px 0}
+.status{min-height:24px;color:#d1e8ef;font-weight:bold;margin:8px 0 14px}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left;margin-top:12px}
+.person{background:#123b4b;border:1px solid #27586a;border-radius:10px;padding:10px;font-size:14px}
+.section{display:flex;justify-content:space-between;align-items:center;margin-top:22px;font-weight:bold}
+.history{text-align:left;color:#d5e8ee;font-size:14px;line-height:1.8;margin-top:10px}
+#reset{background:transparent;border:1px solid #56818d;color:#d8edf2;margin-top:20px;font-size:13px;padding:11px 16px}
+.note{font-size:12px;color:#a9c6d0;margin-top:18px;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+ <div class="eyebrow">TRANSFORMACIÓN DIGITAL</div>
+ <div class="title">🎡 TECH ROULETTE</div>
+ <p class="subtitle">Viernes de Tecnología · ¿Quién expone el próximo viernes?</p>
+ <section class="panel">
+  <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="700" height="700"></canvas></div>
+  <div class="status" id="status" aria-live="polite">¡Que gire la ruleta y comience el aprendizaje!</div>
+  <div id="winner"><div>🏆 PRÓXIMO EXPOSITOR</div><div class="name" id="winnerName"></div><div>¡Prepárate para compartir un nuevo tema de tecnología!</div></div>
+  <button id="spin">🎯 GIRAR LA RULETA</button>
+  <div class="section"><span>Participantes pendientes</span><span id="count">7 de 7</span></div>
+  <div class="people" id="people"></div>
+  <div class="section"><span>🏅 Ganadores de esta ronda</span><span id="historyCount">0</span></div>
+  <div class="history" id="history">Aún no hay ganadores.</div>
+  <button id="reset">Reiniciar sorteo completo</button>
+ </section>
+ <p class="note">Importante: esta versión guarda los resultados en este navegador. Para que todos los integrantes vean el mismo resultado y compartan una única ruleta, hace falta conectar una base de datos compartida y proteger el botón de sorteo.</p>
+</main>
+<script>
+(()=>{
+const initial=['Cesar Valdivieso','Cesar Quiroz','Juan Diego','Miguel','Cristian','Carlos','Yair'];
+let remaining=[...initial],history=[],busy=false;
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
+const colors=['#075b70','#087f91','#164c70','#137b75','#254e87','#087e91','#315b78'];
+function draw(){
+ const n=remaining.length;ctx.clearRect(0,0,700,700);
+ if(!n){ctx.beginPath();ctx.arc(350,350,330,0,Math.PI*2);ctx.fillStyle='#173d4c';ctx.fill();ctx.fillStyle='white';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText('¡RONDA COMPLETA!',350,360);return}
+ const step=2*Math.PI/n;
+ remaining.forEach((name,i)=>{
+  const start=-Math.PI/2+i*step;
+  ctx.beginPath();ctx.moveTo(350,350);ctx.arc(350,350,330,start,start+step);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+  ctx.save();ctx.translate(350,350);ctx.rotate(start+step/2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+  ctx.font='bold '+(n>5?25:n>3?29:34)+'px Arial';
+  let label=name.length>17?name.replace(' Valdivieso',' V.').replace(' Quiroz',' Q.'):name;
+  ctx.fillText(label,300,0);ctx.restore();
+ });
+ ctx.beginPath();ctx.arc(350,350,42,0,Math.PI*2);ctx.fillStyle='#f3c65b';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+}
+function update(){
+ document.getElementById('count').textContent=remaining.length+' de 7';
+ document.getElementById('people').innerHTML=remaining.map((p,i)=>`<div class="person">${i+1}. ${p}</div>`).join('');
+ document.getElementById('historyCount').textContent=history.length;
+ document.getElementById('history').innerHTML=history.length?history.map((p,i)=>`${i+1}. ${p} ✓`).join('<br>'):'Aún no hay ganadores.';
+ document.getElementById('spin').disabled=busy||!remaining.length;
+}
+function spin(){
+ if(busy||!remaining.length)return;
+ busy=true;document.getElementById('winner').style.display='none';document.getElementById('status').textContent='🎡 ¡La ruleta está girando...';update();
+ const index=Math.floor(Math.random()*remaining.length),n=remaining.length,step=360/n;
+ const target=((360-(index+.5)*step)%360+360)%360;
+ const rotation=360*6+target;
+ canvas.style.transition='transform 5s cubic-bezier(.12,.72,.12,1)';
+ canvas.style.transform=`rotate(${rotation}deg)`;
+ const selected=remaining[index];
+ setTimeout(()=>{
+  history.push(selected);remaining=remaining.filter((_,i)=>i!==index);
+  document.getElementById('winnerName').textContent=selected;
+  document.getElementById('winner').style.display='block';
+  document.getElementById('status').textContent=remaining.length?'¡Tenemos expositor! Ya salió de la próxima ronda.':'¡Todos tuvieron su turno! Ronda completada.';
+  busy=false;canvas.style.transition='none';canvas.style.transform='rotate(0deg)';draw();update();
+ },5200);
+}
+document.getElementById('spin').addEventListener('click',spin);
+document.getElementById('reset').addEventListener('click',()=>{
+ if(busy)return;
+ remaining=[...initial];history=[];canvas.style.transition='none';canvas.style.transform='rotate(0deg)';
+ document.getElementById('winner').style.display='none';document.getElementById('status').textContent='Sorteo reiniciado. ¡Que gire la ruleta!';
+ draw();update();
+});
+draw();update();
+})();
+</script>
+</body>
+</html>
